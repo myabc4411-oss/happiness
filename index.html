@@ -207,9 +207,11 @@ addEventListener('popstate',()=>{if(dlg.open)dlg.close();show((history.state&&hi
 function show(v){view=v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id=='v-'+v));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==v))}
 function go(v){if(v=='log')loadSdk();if(v==view)return;if(v=='today'){history.back();return}history[view=='today'?'pushState':'replaceState']({v},'');show(v);scrollTo(0,0)}
 function place(k){
-  open_(`<h2>${SLOTS[k]}에 어떤 행복을 둘까요?</h2><div class="cat">${S.seeds.map(s=>`<div class="item"><button class="m" data-p="${esc(s.id)}"><span class="e">${esc(s.e)}</span><span class="n">${esc(s.n)}</span></button></div>`).join('')}</div><div style="height:14px"></div><input id="free" placeholder="직접 쓰기 (예: 등원 후 커피 한 잔)" maxlength="200"><div class="row" style="margin-top:4px"><button class="btn" data-close>취소</button><button class="btn p" id="ok">심기</button></div>`);
+  open_(`<h2>${SLOTS[k]}에 어떤 행복을 둘까요?</h2><input id="free" placeholder="✏️ 직접 쓰기 (예: 등원 후 커피 한 잔)" maxlength="200"><div class="row" style="margin-top:4px"><button class="btn" data-close>취소</button><button class="btn p" id="ok">심기</button></div><h3 style="margin-top:22px">또는 창고에서 고르기</h3><div class="cat">${S.seeds.map(s=>`<div class="item"><button class="m" data-p="${esc(s.id)}"><span class="e">${esc(s.e)}</span><span class="n">${esc(s.n)}</span></button></div>`).join('')}</div>`);
+  $('#free').blur();dlg.scrollTop=0;
+  $('#free').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)$('#ok').click()};
   dlg.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const s=S.seeds.find(x=>x.id==b.dataset.p);add(s.e,s.n,k,false,s.id)});
-  $('#ok').onclick=()=>{const v=$('#free').value.trim();if(!v)return toast('행복을 고르거나 써 주세요');add('🌼',v,k,false)};
+  $('#ok').onclick=()=>{const v=$('#free').value.trim();if(!v)return toast('행복을 쓰거나 골라 주세요');add('🌼',v,k,false)};
 }
 function add(e,n,slot,done,seed){S.items.push({id:uid(),date:today,slot,e,n,done,seed});close_();save();toast(done?'행복 하나 담았어요 🌼':SLOTS[slot]+'에 심었어요 🌱')}
 let lastDice=null;
