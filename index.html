@@ -212,19 +212,18 @@ function place(k){
   $('#ok').onclick=()=>{const v=$('#free').value.trim();if(!v)return toast('행복을 고르거나 써 주세요');add('🌼',v,k,false)};
 }
 function add(e,n,slot,done,seed){S.items.push({id:uid(),date:today,slot,e,n,done,seed});close_();save();toast(done?'행복 하나 담았어요 🌼':SLOTS[slot]+'에 심었어요 🌱')}
+let lastDice=null;
 function dice(){
   if(!S.seeds.length)return toast('창고에 행복을 먼저 추가해 주세요');
   const T=S.items.filter(i=>i.date==today),now=slotOf(new Date().getHours());
   let free=SLOTS.map((_,k)=>k).filter(k=>k>=now&&!T.some(i=>i.slot===k));
   if(!free.length)free=SLOTS.map((_,k)=>k).filter(k=>k>=now);
   let pool=S.seeds.filter(s=>!T.some(i=>i.seed==s.id));if(!pool.length)pool=S.seeds;
-  let last=null;
-  (function roll(){
-    let c=pool;if(pool.length>1)c=pool.filter(s=>s!==last);
-    const s=last=c[Math.random()*c.length|0],k=free[Math.random()*free.length|0];
-    open_(`<h2>🎲 ${SLOTS[k]}에 이건 어때요?</h2><div class="item"><div class="m"><span class="e">${esc(s.e)}</span><span class="n">${esc(s.n)}</span></div></div><div class="row"><button class="btn" id="re">다시</button><button class="btn p" id="ok">심기</button></div>`);
-    $('#re').onclick=roll;$('#ok').onclick=()=>add(s.e,s.n,k,false,s.id);
-  })();
+    let c=pool;if(pool.length>1)c=pool.filter(s=>s.id!==lastDice);
+    const s=c[Math.random()*c.length|0];lastDice=s.id;
+    const k=free[Math.random()*free.length|0];
+    open_(`<h2>🎲 ${SLOTS[k]}에 이건 어때요?</h2><div class="item"><div class="m"><span class="e">${esc(s.e)}</span><span class="n">${esc(s.n)}</span></div></div><div class="row"><button class="btn" data-close>취소</button><button class="btn p" id="ok">심기</button></div>`);
+    $('#ok').onclick=()=>add(s.e,s.n,k,false,s.id);
 }
 function moment(){
   open_(`<h2>✨ 무엇이 좋았어요?</h2><input id="txt" placeholder="한 줄이면 돼요" maxlength="500"><div class="row" style="margin-top:4px"><button class="btn" data-close>취소</button><button class="btn p" id="ok">담기</button></div>`);
