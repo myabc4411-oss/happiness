@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFF8EE">
+<title>행복</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#FFF8EE;--card:#fff;--ink:#3d3428;--sub:#9a8d7b;--line:#f0e6d6;--accent:#F2994A;--soft:#FFEBD0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:calc(20px + env(safe-area-inset-top)) 18px calc(100px + env(safe-area-inset-bottom));max-width:520px;margin:auto}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.view{display:none}.view.on{display:block}
+header{margin:6px 2px 20px}header small{color:var(--sub);font-size:13px}header h1{font-size:25px;margin-top:4px}
+.hero{background:var(--soft);border-radius:24px;padding:20px;display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.hero b{font-size:42px;line-height:1;color:var(--accent)}.hero span{font-size:14px;line-height:1.5}
+.slot{display:flex;gap:10px;margin-bottom:10px}
+.slot .t{width:42px;padding-top:15px;font-size:13px;color:var(--sub);flex:none}
+.slot .b{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+.add{border:1.5px dashed #e5d5bb;border-radius:16px;min-height:48px;color:#c9b595;font-size:20px;width:100%}
+.slot .b .add.small{min-height:28px;font-size:15px;border-color:transparent}
+.item{background:var(--card);border-radius:16px;display:flex;align-items:center;box-shadow:0 2px 10px #c9a06a14;transition:background .25s}
+.item .m{flex:1;display:flex;align-items:center;gap:11px;padding:13px;text-align:left;min-width:0}
+.item .e{font-size:23px}.item .n{font-size:15px;overflow-wrap:anywhere}
+.item .c{width:27px;height:27px;border-radius:50%;border:2px solid #ecdcc2;margin-left:auto;flex:none;display:grid;place-items:center;color:#fff;font-size:15px}
+.item.done{background:#FFE2B8}.item.done .c{background:var(--accent);border-color:var(--accent)}
+.x{padding:13px 13px 13px 4px;color:#cdbfaa;font-size:18px}
+.row{display:flex;gap:9px;margin-top:18px}
+.btn{flex:1;background:var(--card);border-radius:16px;padding:14px;font-size:15px;box-shadow:0 2px 10px #c9a06a14}
+.btn.p{background:var(--accent);color:#fff;font-weight:600}
+.cat{display:flex;flex-direction:column;gap:8px}
+.cnt{margin-left:auto;font-size:13px;color:var(--sub);flex:none}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:99px;padding:6px;display:flex;gap:4px;box-shadow:0 6px 24px #a57b3f26;z-index:5}
+nav button{padding:10px 24px;border-radius:99px;font-size:14px;color:var(--sub);white-space:nowrap}
+nav button.on{background:var(--soft);color:var(--ink);font-weight:600}
+.box{background:#fff;border-radius:22px;padding:16px;margin-bottom:16px}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.mh button{padding:6px 16px;font-size:20px;color:var(--sub)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.cal i{font-style:normal;font-size:11px;color:var(--sub);padding-bottom:4px}
+.day{aspect-ratio:1;border-radius:12px;font-size:12px;display:grid;place-items:center;background:#faf5ec}
+.day.l1{background:#FFE7C4}.day.l2{background:#FFCF8F}.day.l3{background:#F9B062}.day.l4{background:#F2994A;color:#fff}
+.day.sel{outline:2px solid var(--ink)}
+h3{font-size:14px;margin:4px 2px 12px}
+.bar{display:flex;align-items:center;gap:9px;font-size:12px;margin-top:8px;color:var(--sub)}
+.bar span:first-child{width:28px}.bar div{flex:1;height:10px;background:#faf5ec;border-radius:9px;overflow:hidden}.bar div b{display:block;height:100%;background:var(--accent);border-radius:9px}
+.bar span:last-child{width:24px;text-align:right}
+.log{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.log:first-of-type{border-top:0}.log .n{flex:1;overflow-wrap:anywhere;line-height:1.5}
+.empty{color:var(--sub);font-size:13px;text-align:center;padding:14px}
+.note{font-size:12px;color:var(--sub);text-align:center;margin-top:12px;line-height:1.6}
+dialog{border:0;border-radius:26px;padding:22px;width:min(92vw,440px);color:var(--ink);background:var(--bg);max-height:82vh}
+dialog::backdrop{background:#3d342855}
+dialog h2{font-size:18px;margin-bottom:15px}
+dialog input{width:100%;padding:13px;border-radius:14px;border:1.5px solid var(--line);background:#fff;margin-bottom:9px;outline:none}
+dialog input:focus{border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chips button{padding:8px 12px;border-radius:99px;background:#fff;font-size:13px}
+.chips button.on{background:var(--accent);color:#fff}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(10px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;width:max-content;max-width:88vw;z-index:9}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#update{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:12px;font-size:14px;width:max-content;z-index:8}
+#update[hidden]{display:none}
+#update button{background:var(--accent);color:#fff;border-radius:99px;padding:9px 14px}
+.btn[hidden]{display:none}
+</style>
+</head>
+<body>
+<section class="view on" id="v-today">
+  <header><small id="date"></small><h1>오늘의 행복</h1></header>
+  <div class="hero"><b id="today-n">0</b><span id="today-msg"></span></div>
+  <div id="slots"></div>
+  <div class="row"><button class="btn" id="dice">🎲 하나 심어줘</button><button class="btn p" id="now">✨ 방금 행복했어</button></div>
+</section>
+<section class="view" id="v-seeds">
+  <header><small>내가 좋아하는 작은 것들</small><h1>창고</h1></header>
+  <div class="cat" id="seeds"></div>
+  <div class="row"><button class="btn p" id="new-seed">＋ 새 행복 추가</button></div>
+</section>
+<section class="view" id="v-log">
+  <header><small>크기보다 빈도</small><h1>기록</h1></header>
+  <div class="box"><div class="mh"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div><div class="cal" id="cal"></div></div>
+  <div class="box"><h3 id="day-title"></h3><div id="day-logs"></div></div>
+  <div class="box"><h3>이 달, 행복이 머문 시간</h3><div id="bars"></div></div>
+  <div class="row"><button class="btn" id="export">백업 저장</button><button class="btn" id="import">백업 불러오기</button></div>
+  <div class="row" style="margin-top:9px"><button class="btn" id="install" hidden>앱 설치하기</button><button class="btn" id="share">앱 공유하기</button></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <p class="note">기록은 이 기기의 브라우저에만 저장돼요.<br>가끔 '백업 저장'을 눌러 주세요.<span id="ios" hidden><br>Safari 공유 버튼에서 '홈 화면에 추가'를 누르면 앱처럼 쓸 수 있어요.</span><br><a href="privacy.html" style="color:inherit">개인정보 처리방침</a></p>
+</section>
+<nav><button data-v="today" class="on">오늘</button><button data-v="seeds">창고</button><button data-v="log">기록</button></nav>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<div id="update" hidden><span>새 버전이 준비됐어요</span><button id="reload">업데이트</button></div>
+<script>
+const SLOTS=['새벽','아침','오전','점심','오후','저녁','밤'];
+const KEY='haengbok.v1';
+const SEED0=[['🍚','운동 후에 맛있는 식사'],['🏀','농구나 축구 즐기기'],['🚶','밥 먹고 산책 (가족과 또는 혼자)'],['😄','누군가를 웃게 하기'],['🍽️','맛있는 식사 (다이어트 중이면 더 맛있음)'],['🌱','자산이 쌓이는 순간'],['🫶','친한 친구와 일상 보내기'],['🚗','한적한 도로 드라이브'],['👨‍👩‍👦','가족과 같이 웃기'],['💪','나를 관리하기 (독서, 운동)'],['🎧','오디오북 들으며 슈팅']];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const slotOf=h=>h<6?0:h<9?1:h<12?2:h<14?3:h<18?4:h<21?5:6;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+let S=load();
+function load(){
+  try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(valid(o))return o;localStorage.setItem(KEY+'.broken',r)}}catch(e){try{localStorage.setItem(KEY+'.broken',localStorage.getItem(KEY))}catch(_){}}
+  return{seeds:SEED0.map((x,i)=>({id:'s'+i,e:x[0],n:x[1]})),items:[]};
+}
+function valid(o){return o&&Array.isArray(o.seeds)&&Array.isArray(o.items)
+  &&o.seeds.every(s=>s&&typeof s.id=='string'&&typeof s.n=='string'&&typeof s.e=='string')
+  &&o.items.every(i=>i&&typeof i.id=='string'&&typeof i.n=='string'&&typeof i.e=='string'&&/^\d{4}-\d{2}-\d{2}$/.test(i.date)&&(i.slot===null||(Number.isInteger(i.slot)&&i.slot>=0&&i.slot<7)))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장하지 못했어요. 브라우저 설정을 확인해 주세요')}render()}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+let view='today',cur=new Date(),sel=key(new Date()),today=key(new Date());
+function render(){
+  const d=new Date();
+  $('#date').textContent=d.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});
+  const T=S.items.filter(i=>i.date==today),n=T.filter(i=>i.done).length;
+  $('#today-n').textContent=n;
+  $('#today-msg').innerHTML=n==0?'오늘의 첫 행복을<br>기다리고 있어요':n<3?'번 행복했어요<br>작아도 충분해요':n<6?'번 행복했어요<br>꽤 촘촘한 하루네요':'번 행복했어요<br>행복이 가득한 하루예요';
+  const row=i=>`<div class="item ${i.done?'done':''}"><button class="m" data-t="${esc(i.id)}"><span class="e">${esc(i.e)}</span><span class="n">${esc(i.n)}</span><span class="c">${i.done?'✓':''}</span></button><button class="x" data-d="${esc(i.id)}" aria-label="삭제">×</button></div>`;
+  let h=SLOTS.map((s,k)=>{const L=T.filter(i=>i.slot===k);return`<div class="slot"><div class="t">${s}</div><div class="b">${L.map(row).join('')}<button class="add ${L.length?'small':''}" data-a="${k}" aria-label="${s}에 배치">＋</button></div></div>`}).join('');
+  $('#slots').innerHTML=h;
+  $('#seeds').innerHTML=S.seeds.map(s=>`<div class="item"><button class="m" data-s="${esc(s.id)}"><span class="e">${esc(s.e)}</span><span class="n">${esc(s.n)}</span><span class="cnt">${S.items.filter(i=>i.done&&i.seed==s.id).length}번</span></button></div>`).join('')||'<p class="empty">좋아하는 작은 것을 추가해 보세요</p>';
+  const y=cur.getFullYear(),m=cur.getMonth();
+  $('#month').textContent=y+'년 '+(m+1)+'월';
+  let c=[...'일월화수목금토'].map(x=>`<i>${x}</i>`).join('')+'<span></span>'.repeat(new Date(y,m,1).getDay());
+  for(let q=1;q<=new Date(y,m+1,0).getDate();q++){const k=key(new Date(y,m,q)),z=S.items.filter(i=>i.done&&i.date==k).length;c+=`<button class="day l${z==0?0:z<3?1:z<5?2:z<7?3:4} ${k==sel?'sel':''}" data-day="${k}">${q}</button>`}
+  $('#cal').innerHTML=c;
+  const D=S.items.filter(i=>i.done&&i.date==sel);
+  $('#day-title').textContent=+sel.slice(5,7)+'월 '+ +sel.slice(8)+'일 · '+D.length+'번';
+  $('#day-logs').innerHTML=D.map(i=>`<div class="log"><span>${esc(i.e)}</span><span class="n">${esc(i.n)}</span><button class="x" data-d="${esc(i.id)}" aria-label="삭제">×</button></div>`).join('')||'<p class="empty">남겨 둔 기록이 없는 날이에요</p>';
+  const pre=key(new Date(y,m,1)).slice(0,7),cs=SLOTS.map((_,k)=>S.items.filter(i=>i.done&&i.slot===k&&i.date.startsWith(pre)).length),mx=Math.max(1,...cs);
+  $('#bars').innerHTML=SLOTS.map((s,k)=>`<div class="bar"><span>${s}</span><div><b style="width:${cs[k]/mx*100}%"></b></div><span>${cs[k]}</span></div>`).join('');
+}
+const dlg=$('#dlg');
+function open_(html){dlg.innerHTML=html;if(!dlg.open){dlg.showModal();history.pushState({d:1,v:view},'')}}
+function close_(){if(dlg.open){dlg.close();if(history.state&&history.state.d)history.back()}}
+dlg.addEventListener('cancel',e=>{e.preventDefault();close_()});
+addEventListener('popstate',()=>{if(dlg.open)dlg.close();show((history.state&&history.state.v)||'today')});
+function show(v){view=v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id=='v-'+v));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==v))}
+function go(v){if(v==view)return;if(v=='today'){history.back();return}history[view=='today'?'pushState':'replaceState']({v},'');show(v);scrollTo(0,0)}
+function place(k){
+  open_(`<h2>${SLOTS[k]}에 어떤 행복을 둘까요?</h2><div class="cat">${S.seeds.map(s=>`<div class="item"><button class="m" data-p="${esc(s.id)}"><span class="e">${esc(s.e)}</span><span class="n">${esc(s.n)}</span></button></div>`).join('')}</div><div style="height:14px"></div><input id="free" placeholder="직접 쓰기 (예: 등원 후 커피 한 잔)" maxlength="200"><div class="row" style="margin-top:4px"><button class="btn" data-close>취소</button><button class="btn p" id="ok">심기</button></div>`);
+  dlg.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const s=S.seeds.find(x=>x.id==b.dataset.p);add(s.e,s.n,k,false,s.id)});
+  $('#ok').onclick=()=>{const v=$('#free').value.trim();if(!v)return toast('행복을 고르거나 써 주세요');add('🌼',v,k,false)};
+}
+function add(e,n,slot,done,seed){S.items.push({id:uid(),date:today,slot,e,n,done,seed});close_();save();toast(done?'행복 하나 담았어요 🌼':SLOTS[slot]+'에 심었어요 🌱')}
+function dice(){
+  if(!S.seeds.length)return toast('창고에 행복을 먼저 추가해 주세요');
+  const T=S.items.filter(i=>i.date==today),now=slotOf(new Date().getHours());
+  let free=SLOTS.map((_,k)=>k).filter(k=>k>=now&&!T.some(i=>i.slot===k));
+  if(!free.length)free=SLOTS.map((_,k)=>k).filter(k=>k>=now);
+  let pool=S.seeds.filter(s=>!T.some(i=>i.seed==s.id));if(!pool.length)pool=S.seeds;
+  let last=null;
+  (function roll(){
+    let c=pool;if(pool.length>1)c=pool.filter(s=>s!==last);
+    const s=last=c[Math.random()*c.length|0],k=free[Math.random()*free.length|0];
+    open_(`<h2>🎲 ${SLOTS[k]}에 이건 어때요?</h2><div class="item"><div class="m"><span class="e">${esc(s.e)}</span><span class="n">${esc(s.n)}</span></div></div><div class="row"><button class="btn" id="re">다시</button><button class="btn p" id="ok">심기</button></div>`);
+    $('#re').onclick=roll;$('#ok').onclick=()=>add(s.e,s.n,k,false,s.id);
+  })();
+}
+function moment(){
+  open_(`<h2>✨ 무엇이 좋았어요?</h2><input id="txt" placeholder="한 줄이면 돼요" maxlength="500"><div class="row" style="margin-top:4px"><button class="btn" data-close>취소</button><button class="btn p" id="ok">담기</button></div>`);
+  const go=()=>{const v=$('#txt').value.trim();if(!v)return toast('한 줄만 써 주세요');add('✨',v,slotOf(new Date().getHours()),true)};
+  $('#ok').onclick=go;$('#txt').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)go()};$('#txt').focus();
+}
+function editSeed(id){
+  const s=S.seeds.find(x=>x.id==id);
+  open_(`<h2>${s?'행복 고치기':'새 행복'}</h2><input id="nm" placeholder="예: 따뜻한 물로 오래 샤워하기" maxlength="200" value="${s?esc(s.n):''}"><input id="em" placeholder="이모지" maxlength="12" value="${s?esc(s.e):'🌼'}"><div class="chips">${['🌼','☕','📖','🏃','🎵','🍜','🛁','🌙','☀️','💬'].map(x=>`<button data-em="${x}">${x}</button>`).join('')}</div><div class="row">${s?'<button class="btn" id="del">삭제</button>':'<button class="btn" data-close>취소</button>'}<button class="btn p" id="ok">저장</button></div>`);
+  dlg.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>$('#em').value=b.dataset.em);
+  $('#ok').onclick=()=>{const n=$('#nm').value.trim(),e=$('#em').value.trim()||'🌼';if(!n)return toast('이름을 써 주세요');if(s)Object.assign(s,{n,e});else S.seeds.push({id:uid(),n,e});close_();save()};
+  if(s)$('#del').onclick=()=>{if(confirm('창고에서 지울까요? 지난 기록은 남아요.')){S.seeds=S.seeds.filter(x=>x!==s);close_();save()}};
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.v)go(d.v);
+  else if(d.a!==undefined)place(+d.a);
+  else if(d.t){const i=S.items.find(x=>x.id==d.t);i.done=!i.done;if(i.done){navigator.vibrate&&navigator.vibrate(25);toast('행복 하나 수확 🌼')}save()}
+  else if(d.d){const i=S.items.find(x=>x.id==d.d);if(confirm((i.done?'이 기록을 지울까요?':'이 행복을 치울까요?')+'\n\n'+i.n)){S.items=S.items.filter(x=>x!==i);save()}}
+  else if(d.s)editSeed(d.s);
+  else if(d.day){sel=d.day;render()}
+  else if('close' in d)close_();
+});
+$('#dice').onclick=dice;$('#now').onclick=moment;$('#new-seed').onclick=()=>editSeed();
+$('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);sel=key(cur);render()};
+$('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);sel=key(cur);render()};
+$('#export').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.href=u;a.download='행복-백업-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('#import').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!valid(o))throw 0;if(confirm('지금 기록을 백업 파일 내용으로 바꿀까요?')){S=o;save();toast('불러왔어요')}}catch(_){toast('행복 백업 파일이 아니에요')}};
+// 자정이 지나면 오늘 날짜 갱신
+function tick(){const k=key(new Date());if(k!=today){if(sel==today){sel=k;cur=new Date()}today=k;render()}}
+setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
+history.replaceState(null,'');
+render();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+$('#share').onclick=async()=>{const url=location.origin+location.pathname;
+  if(navigator.share){navigator.share({title:'행복',text:'일상에 작은 행복을 배치하는 앱',url}).catch(()=>{});return}
+  try{await navigator.clipboard.writeText(url);toast('주소를 복사했어요')}catch(_){toast(url)}};
+let ip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#install').hidden=false});
+$('#install').onclick=async()=>{if(!ip)return;ip.prompt();await ip.userChoice;ip=null;$('#install').hidden=true};
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$('#ios').hidden=false;
+$('#reload').onclick=()=>location.reload();
+if('serviceWorker' in navigator){
+  let had=!!navigator.serviceWorker.controller;
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    const check=()=>reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  }));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)$('#update').hidden=false;had=true});
+}
+</script>
+</body>
+</html>
