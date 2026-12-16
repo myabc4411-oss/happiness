@@ -21,4 +21,4 @@
 
 ## 데이터
 
-기록은 브라우저 `localStorage`(`haengbok.v1`)에만 저장됩니다. 저장소는 공개이므로 개인 기록이나 백업 파일을 커밋하지 마세요.
+기록은 브라우저 `localStorage`(`haengbok.v1`)에 저장됩니다. 동기화를 켜면 앱 서랍·메모 앱과 같은 Firebase 프로젝트(`my-memo-f7bfd`)의 `users/{uid}/happiness/` 아래에도 저장됩니다(달마다 문서 하나). 저장소는 공개이므로 개인 기록이나 백업 파일을 커밋하지 마세요.

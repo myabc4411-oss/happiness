@@ -76,6 +76,11 @@ dialog input:focus{border-color:var(--accent)}
 dialog .ck input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
 .three{background:#f4f2fb;border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 .three small{display:block;color:var(--sub);font-size:12px}
+.log .n{background:none;text-align:left;padding:0}
+.log .pen{color:#cdbfaa;font-size:12px}
+.dbtn{display:flex;gap:8px;margin-top:12px}.dbtn .btn{background:var(--bg);box-shadow:none;font-size:13px;padding:11px 6px}
+dialog select{width:100%;padding:13px;border-radius:14px;border:1.5px solid var(--line);background:#fff;margin-bottom:9px;font:inherit;color:inherit}
+#sync .note{margin:0 0 12px;text-align:left}#sync .btn{display:block;width:100%;box-shadow:none;background:var(--bg);margin-top:8px}#sync .btn.p{background:var(--accent)}#sync .btn:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -96,12 +101,13 @@ dialog .ck input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
 <section class="view" id="v-log">
   <header><small>크기보다 빈도</small><h1>기록</h1></header>
   <div class="box"><div class="mh"><button id="prev">‹</button><b id="month"></b><button id="next">›</button></div><div class="cal" id="cal"></div></div>
-  <div class="box"><h3 id="day-title"></h3><div id="day-logs"></div></div>
+  <div class="box"><h3 id="day-title"></h3><div id="day-logs"></div><div class="dbtn" id="day-btns"><button class="btn" id="day-add">＋ 이 날에 추가</button><button class="btn" id="day-three">🌙 세 가지 쓰기 · 수정</button></div></div>
   <div class="box"><h3>이 달, 행복이 머문 시간</h3><div id="bars"></div></div>
+  <div class="box" id="sync"></div>
   <div class="row"><button class="btn" id="export">백업 저장</button><button class="btn" id="import">백업 불러오기</button></div>
   <div class="row" style="margin-top:9px"><button class="btn" id="install" hidden>앱 설치하기</button><button class="btn" id="share">앱 공유하기</button></div>
   <input type="file" id="file" accept=".json,application/json" hidden>
-  <p class="note">기록은 이 기기의 브라우저에만 저장돼요.<br>가끔 '백업 저장'을 눌러 주세요.<span id="ios" hidden><br>Safari 공유 버튼에서 '홈 화면에 추가'를 누르면 앱처럼 쓸 수 있어요.</span><br><a href="privacy.html" style="color:inherit">개인정보 처리방침</a></p>
+  <p class="note">동기화를 켜지 않으면 기록은 이 기기에만 저장돼요.<span id="ios" hidden><br>Safari 공유 버튼에서 '홈 화면에 추가'를 누르면 앱처럼 쓸 수 있어요.</span><br><a href="privacy.html" style="color:inherit">개인정보 처리방침</a></p>
 </section>
 <nav><button data-v="today" class="on">오늘</button><button data-v="seeds">창고</button><button data-v="log">기록</button></nav>
 <dialog id="dlg"></dialog>
@@ -116,15 +122,20 @@ const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const slotOf=h=>h<6?0:h<9?1:h<12?2:h<14?3:h<18?4:h<21?5:6;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
+let fresh=false;
 let S=load();
+// 기기 기록이 없거나 깨졌으면 '지운 것'으로 오해하지 않게 동기화 기준점을 버려요
+if(fresh){try{localStorage.removeItem(KEY+'.base')}catch(e){}}
 function load(){
   try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(valid(o))return o;localStorage.setItem(KEY+'.broken',r)}}catch(e){try{localStorage.setItem(KEY+'.broken',localStorage.getItem(KEY))}catch(_){}}
+  fresh=true;
   return{seeds:SEED0.map((x,i)=>({id:'s'+i,e:x[0],n:x[1]})),items:[]};
 }
 function valid(o){return o&&(o.three===undefined||(o.three&&typeof o.three=='object'&&!Array.isArray(o.three)&&Object.values(o.three).every(a=>Array.isArray(a)&&a.every(t=>t&&typeof t.id=='string'&&typeof t.n=='string'&&typeof t.e=='string'&&typeof t.why=='string'))))&&Array.isArray(o.seeds)&&Array.isArray(o.items)
   &&o.seeds.every(s=>s&&typeof s.id=='string'&&typeof s.n=='string'&&typeof s.e=='string')
   &&o.items.every(i=>i&&typeof i.id=='string'&&typeof i.n=='string'&&typeof i.e=='string'&&/^\d{4}-\d{2}-\d{2}$/.test(i.date)&&(i.slot===null||(Number.isInteger(i.slot)&&i.slot>=0&&i.slot<7)))}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장하지 못했어요. 브라우저 설정을 확인해 주세요')}render()}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('저장하지 못했어요. 브라우저 설정을 확인해 주세요');return false}}
+function save(){persist();render();schedule()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 let view='today',cur=new Date(),sel=key(new Date()),today=key(new Date());
 const QUICK0=['s2','s3'];
@@ -143,18 +154,18 @@ function renderExtras(){
   m.innerHTML=`<span class="e">${esc(i.e)}</span><span class="n"><small>${i.date==ya?'1년 전 오늘의 나':days+'일 전의 나'}</small>${esc(i.n)}</span><button class="x" id="mem-x" aria-label="오늘은 숨기기">×</button>`;
   $('#mem-x').onclick=()=>{memHide=today;try{localStorage.setItem(KEY+'.memhide',today)}catch(e){}render()};
 }
-function three(){
-  const D=S.items.filter(i=>i.done&&i.date==today);
-  const old=(S.three&&S.three[today])||[];
+function three(day){
+  const D=S.items.filter(i=>i.done&&i.date==day);
+  const old=(S.three&&S.three[day])||[];
   const all=[...D,...old.filter(o=>!D.some(i=>i.id==o.id))];
-  if(!all.length)return toast('오늘 행복을 하나 수확하면 쓸 수 있어요');
+  if(!all.length)return toast(day==today?'오늘 행복을 하나 수확하면 쓸 수 있어요':'이 날에 행복을 먼저 추가해 주세요');
   const pick=new Map(old.map(o=>[o.id,o.why]));
   if(!old.length&&all.length<=3)all.forEach(i=>pick.set(i.id,''));
   (function draw(){
-    open_(`<h2>🌙 오늘의 세 가지 (${pick.size}/3)</h2><div class="cat">${all.map(i=>`<div class="item ${pick.has(i.id)?'done':''}"><button class="m" data-k="${esc(i.id)}"><span class="e">${esc(i.e)}</span><span class="n">${esc(i.n)}</span><span class="c">${pick.has(i.id)?'✓':''}</span></button></div>${pick.has(i.id)?`<input class="why" data-w="${esc(i.id)}" placeholder="왜 좋았어요? (안 써도 돼요)" maxlength="300" value="${esc(pick.get(i.id))}">`:''}`).join('')}</div><div class="row"><button class="btn" data-close>취소</button><button class="btn p" id="ok">담기</button></div>`);
+    open_(`<h2>🌙 ${day==today?'오늘':+day.slice(5,7)+'월 '+ +day.slice(8)+'일'}의 세 가지 (${pick.size}/3)</h2><div class="cat">${all.map(i=>`<div class="item ${pick.has(i.id)?'done':''}"><button class="m" data-k="${esc(i.id)}"><span class="e">${esc(i.e)}</span><span class="n">${esc(i.n)}</span><span class="c">${pick.has(i.id)?'✓':''}</span></button></div>${pick.has(i.id)?`<input class="why" data-w="${esc(i.id)}" placeholder="왜 좋았어요? (안 써도 돼요)" maxlength="300" value="${esc(pick.get(i.id))}">`:''}`).join('')}</div><div class="row"><button class="btn" data-close>취소</button><button class="btn p" id="ok">담기</button></div>`);
     dlg.querySelectorAll('[data-w]').forEach(x=>x.oninput=()=>pick.set(x.dataset.w,x.value));
     dlg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const id=b.dataset.k;if(pick.has(id))pick.delete(id);else if(pick.size>=3)return toast('세 개까지만 골라요');else pick.set(id,'');const y=dlg.scrollTop;draw();dlg.scrollTop=y});
-    $('#ok').onclick=()=>{if(!pick.size)return toast('하나 이상 골라 주세요');(S.three=S.three||{})[today]=all.filter(i=>pick.has(i.id)).map(i=>({id:i.id,e:i.e,n:i.n,why:pick.get(i.id).trim()}));close_();save();toast('오늘도 잘 담았어요 🌙')};
+    $('#ok').onclick=()=>{if(!pick.size)return toast('하나 이상 골라 주세요');(S.three=S.three||{})[day]=all.filter(i=>pick.has(i.id)).map(i=>({id:i.id,e:i.e,n:i.n,why:pick.get(i.id).trim()}));close_();save();toast('잘 담았어요 🌙')};
   })();
 }
 function cloudy(){
@@ -183,7 +194,8 @@ function render(){
   const D=S.items.filter(i=>i.done&&i.date==sel);
   $('#day-title').textContent=+sel.slice(5,7)+'월 '+ +sel.slice(8)+'일 · '+D.length+'번';
   const R=(S.three&&S.three[sel])||[];
-  $('#day-logs').innerHTML=(R.length?R.map(t=>`<div class="three"><small>🌙 오늘의 세 가지</small>${esc(t.e)} ${esc(t.n)}${t.why?'<br>→ '+esc(t.why):''}</div>`).join(''):'')+(D.map(i=>`<div class="log"><span>${esc(i.e)}</span><span class="n">${esc(i.n)}</span><button class="x" data-d="${esc(i.id)}" aria-label="삭제">×</button></div>`).join('')||(R.length?'':'<p class="empty">남겨 둔 기록이 없는 날이에요</p>'));
+  $('#day-logs').innerHTML=(R.length?R.map(t=>`<div class="three"><small>🌙 오늘의 세 가지</small>${esc(t.e)} ${esc(t.n)}${t.why?'<br>→ '+esc(t.why):''}</div>`).join(''):'')+(D.map(i=>`<div class="log"><span>${esc(i.e)}</span><button class="n" data-edit="${esc(i.id)}">${esc(i.n)} <span class="pen">✎</span></button><button class="x" data-d="${esc(i.id)}" aria-label="삭제">×</button></div>`).join('')||(R.length?'':'<p class="empty">남겨 둔 기록이 없는 날이에요</p>'));
+  $('#day-btns').style.display=sel>today?'none':'';
   const pre=key(new Date(y,m,1)).slice(0,7),cs=SLOTS.map((_,k)=>S.items.filter(i=>i.done&&i.slot===k&&i.date.startsWith(pre)).length),mx=Math.max(1,...cs);
   $('#bars').innerHTML=SLOTS.map((s,k)=>`<div class="bar"><span>${s}</span><div><b style="width:${cs[k]/mx*100}%"></b></div><span>${cs[k]}</span></div>`).join('');
 }
@@ -193,7 +205,7 @@ function close_(){if(dlg.open){dlg.close();if(history.state&&history.state.d)his
 dlg.addEventListener('cancel',e=>{e.preventDefault();close_()});
 addEventListener('popstate',()=>{if(dlg.open)dlg.close();show((history.state&&history.state.v)||'today')});
 function show(v){view=v;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id=='v-'+v));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==v))}
-function go(v){if(v==view)return;if(v=='today'){history.back();return}history[view=='today'?'pushState':'replaceState']({v},'');show(v);scrollTo(0,0)}
+function go(v){if(v=='log')loadSdk();if(v==view)return;if(v=='today'){history.back();return}history[view=='today'?'pushState':'replaceState']({v},'');show(v);scrollTo(0,0)}
 function place(k){
   open_(`<h2>${SLOTS[k]}에 어떤 행복을 둘까요?</h2><div class="cat">${S.seeds.map(s=>`<div class="item"><button class="m" data-p="${esc(s.id)}"><span class="e">${esc(s.e)}</span><span class="n">${esc(s.n)}</span></button></div>`).join('')}</div><div style="height:14px"></div><input id="free" placeholder="직접 쓰기 (예: 등원 후 커피 한 잔)" maxlength="200"><div class="row" style="margin-top:4px"><button class="btn" data-close>취소</button><button class="btn p" id="ok">심기</button></div>`);
   dlg.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const s=S.seeds.find(x=>x.id==b.dataset.p);add(s.e,s.n,k,false,s.id)});
@@ -219,6 +231,14 @@ function moment(){
   const go=()=>{const v=$('#txt').value.trim();if(!v)return toast('한 줄만 써 주세요');add('✨',v,slotOf(new Date().getHours()),true)};
   $('#ok').onclick=go;$('#txt').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)go()};$('#txt').focus();
 }
+function editItem(id){
+  const i=S.items.find(x=>x.id==id),day=i?i.date:sel;
+  open_(`<h2>${i?'기록 고치기':+day.slice(5,7)+'월 '+ +day.slice(8)+'일의 행복'}</h2><input id="nm" placeholder="무엇이 좋았어요?" maxlength="500" value="${i?esc(i.n):''}"><input id="em" placeholder="이모지" maxlength="12" value="${i?esc(i.e):'✨'}"><select id="sl"><option value="">시간대 없음</option>${SLOTS.map((s,k)=>`<option value="${k}" ${i&&i.slot===k?'selected':''}>${s}</option>`).join('')}</select><div class="row" style="margin-top:4px"><button class="btn" data-close>취소</button><button class="btn p" id="ok">저장</button></div>`);
+  $('#ok').onclick=()=>{const n=$('#nm').value.trim(),e=$('#em').value.trim()||'✨',v=$('#sl').value,slot=v===''?null:+v;if(!n)return toast('한 줄만 써 주세요');
+    if(i){Object.assign(i,{n,e,slot});const T=S.three&&S.three[day];if(T)S.three[day]=T.map(t=>t.id==i.id?{...t,n,e}:t)}
+    else S.items.push({id:uid(),date:day,slot,e,n,done:true});
+    close_();save();toast(i?'고쳤어요':'채워 넣었어요 🌼')};
+}
 function editSeed(id){
   const s=S.seeds.find(x=>x.id==id);
   open_(`<h2>${s?'행복 고치기':'새 행복'}</h2><input id="nm" placeholder="예: 따뜻한 물로 오래 샤워하기" maxlength="200" value="${s?esc(s.n):''}"><input id="em" placeholder="이모지" maxlength="12" value="${s?esc(s.e):'🌼'}"><div class="chips">${['🌼','☕','📖','🏃','🎵','🍜','🛁','🌙','☀️','💬'].map(x=>`<button data-em="${x}">${x}</button>`).join('')}</div><label class="ck"><input type="checkbox" id="qk" ${s&&isQuick(s)?'checked':''}>10분 안에 할 수 있어요 (☁️ 흐린 날에 나와요)</label><div class="row">${s?'<button class="btn" id="del">삭제</button>':'<button class="btn" data-close>취소</button>'}<button class="btn p" id="ok">저장</button></div>`);
@@ -233,20 +253,173 @@ document.addEventListener('click',ev=>{
   else if(d.t){const i=S.items.find(x=>x.id==d.t);i.done=!i.done;if(i.done){navigator.vibrate&&navigator.vibrate(25);toast('행복 하나 수확 🌼')}save()}
   else if(d.d){const i=S.items.find(x=>x.id==d.d);if(confirm((i.done?'이 기록을 지울까요?':'이 행복을 치울까요?')+'\n\n'+i.n)){S.items=S.items.filter(x=>x!==i);save()}}
   else if(d.s)editSeed(d.s);
+  else if(d.edit)editItem(d.edit);
   else if(d.day){sel=d.day;render()}
   else if('close' in d)close_();
 });
-$('#dice').onclick=dice;$('#cloudy').onclick=cloudy;$('#three').onclick=three;$('#night').onclick=three;$('#now').onclick=moment;$('#new-seed').onclick=()=>editSeed();
+$('#dice').onclick=dice;$('#cloudy').onclick=cloudy;$('#three').onclick=()=>three(today);$('#night').onclick=()=>three(today);$('#day-three').onclick=()=>three(sel);$('#day-add').onclick=()=>editItem();$('#now').onclick=moment;$('#new-seed').onclick=()=>editSeed();
 $('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);sel=key(cur);render()};
 $('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);sel=key(cur);render()};
 $('#export').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.href=u;a.download='행복-백업-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $('#import').onclick=()=>$('#file').click();
-$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!valid(o))throw 0;if(confirm('지금 기록을 백업 파일 내용으로 바꿀까요?')){S=o;save();toast('불러왔어요')}}catch(_){toast('행복 백업 파일이 아니에요')}};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!valid(o))throw 0;if(confirm('지금 기록을 백업 파일 내용으로 바꿀까요?')){dropBase();S=o;save();toast('불러왔어요')}}catch(_){toast('행복 백업 파일이 아니에요')}};
 // 자정이 지나면 오늘 날짜 갱신
 function tick(){const k=key(new Date());if(k!=today){if(sel==today){sel=k;cur=new Date()}today=k;render()}else renderExtras()}
 setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
 history.replaceState(null,'');
 render();
+
+/* ───────── 구글 계정 동기화 (선택 기능) ─────────
+ * users/{uid}/happiness/{seeds | m-YYYY-MM} : 달마다 문서 하나.
+ * 마지막으로 맞춘 내용(base)과 비교해 양쪽의 변경을 합쳐요. */
+const FIREBASE={apiKey:'AIzaSyDxEPFHEF_Kb7xoZWe23syM_8Igrc4u-GQ',authDomain:'my-memo-f7bfd.firebaseapp.com',projectId:'my-memo-f7bfd',appId:'1:173366391454:web:8eea82f5e594d65a60c18f'};
+const SDK='https://www.gstatic.com/firebasejs/9.23.0/',ON=KEY+'.sync',BASE=KEY+'.base';
+let auth=null,db=null,user=null,col=null,unwatch=null,sdk=null,ready=false,loadFailed=false;
+let syncing=false,again=false,timer=null,status_='',retries=0,gen=0;
+const readJ=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const syncOn=()=>readJ(ON)===true;
+function dropBase(){gen++;try{localStorage.removeItem(BASE)}catch(e){}}
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x=='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+const same=(a,b)=>canon(a)===canon(b);
+function flatten(s){
+  const o={seeds:{}},at=d=>o['m-'+d.slice(0,7)]||(o['m-'+d.slice(0,7)]={});
+  s.seeds.forEach(x=>o.seeds['s:'+x.id]=JSON.parse(JSON.stringify(x)));
+  s.items.forEach(x=>at(x.date)['i:'+x.id]=JSON.parse(JSON.stringify(x)));
+  for(const d in s.three||{})at(d)['t:'+d]=JSON.parse(JSON.stringify(s.three[d]));
+  return o;
+}
+function unflatten(o){
+  const s={seeds:[],items:[],three:{}};
+  for(const b of Object.keys(o).sort())for(const k in o[b]){
+    if(k[0]=='s')s.seeds.push(o[b][k]);else if(k[0]=='i')s.items.push(o[b][k]);else s.three[k.slice(2)]=o[b][k];
+  }
+  return s;
+}
+function merge3(b,l,r,preferRemote){
+  const out={},B=b||{};
+  for(const k of new Set([...Object.keys(l),...Object.keys(r),...Object.keys(B)])){
+    const x=B[k],y=l[k],z=r[k];let v;
+    if(same(y,z))v=y;else if(same(y,x))v=z;else if(same(z,x))v=y;
+    else if(y===undefined)v=z;else if(z===undefined)v=y;else v=preferRemote?z:y;
+    if(v!==undefined)out[k]=v;
+  }
+  return out;
+}
+function setStatus(t){status_=t;renderSync()}
+function schedule(ms){if(!user)return;clearTimeout(timer);timer=setTimeout(()=>{timer=null;syncNow()},ms===undefined?800:ms)}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load'))};document.head.append(s)})}
+function loadSdk(){
+  if(sdk)return sdk;
+  loadFailed=false;
+  sdk=(async()=>{
+    for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])await loadScript(SDK+f);
+    const app=firebase.apps.find(a=>a.name=='happiness')||firebase.initializeApp(FIREBASE,'happiness');
+    auth=app.auth();db=app.firestore();
+    auth.onAuthStateChanged(onUser);
+  })().catch(()=>{sdk=null;loadFailed=true;renderSync()});
+  renderSync();
+  return sdk;
+}
+function stopWatching(){if(unwatch)unwatch();unwatch=null;clearTimeout(timer);timer=null}
+function onUser(u){
+  ready=true;stopWatching();gen++;user=u||null;col=null;status_='';
+  if(user){
+    try{localStorage.setItem(ON,'true')}catch(e){}
+    col=db.collection('users').doc(user.uid).collection('happiness');
+    watch();schedule(0);
+  }
+  renderSync();
+}
+function watch(){
+  if(unwatch||!col)return;
+  unwatch=col.onSnapshot(s=>{if(!(s.metadata&&s.metadata.hasPendingWrites))schedule(300)},()=>{unwatch=null;setStatus('연결이 끊겼어요. “지금 맞추기”를 눌러 주세요')});
+}
+function parseDoc(snap){
+  if(!snap.exists)return null;
+  const j=JSON.parse(snap.data().json);
+  if(!j||j.app!='haengbok'||!j.data||!valid(unflatten({x:j.data})))throw new Error('format');
+  return j.data;
+}
+async function syncNow(){
+  if(!user||!col)return;
+  if(syncing||dlg.open){again=true;return}
+  syncing=true;again=false;
+  if(!localStorage.getItem(KEY))dropBase();
+  const g=gen,c=col,uid_=user.uid;
+  setStatus('맞추는 중…');
+  try{
+    const list=await c.get({source:'server'});
+    const remote={};list.docs.forEach(d=>remote[d.id]=parseDoc(d));
+    const names=new Set([...Object.keys(remote),...Object.keys(flatten(S))]);
+    for(const n of names){
+      if(g!=gen)return;
+      if(dlg.open){again=true;return}
+      const saved=readJ(BASE),all=saved&&saved.uid==uid_?saved.data:{};
+      const base=remote[n]?all[n]||null:null;
+      let L0=flatten(S)[n]||{};
+      if(base&&same(L0,base)&&same(remote[n],base))continue;
+      if(n=='seeds'&&!base&&remote[n]){
+        // 새 기기: 손대지 않은 기본 씨앗이 계정의 목록을 되살리거나 덮지 않게
+        const def=flatten({seeds:SEED0.map((x,i)=>({id:'s'+i,e:x[0],n:x[1]})),items:[]}).seeds;
+        const keep={};for(const k in L0)if(!same(L0[k],def[k]))keep[k]=L0[k];
+        const cur_=flatten(S);cur_.seeds=keep;S=unflatten(cur_);L0=keep;
+      }
+      let M=null;
+      await db.runTransaction(async tx=>{
+        const ref=c.doc(n),R=parseDoc(await tx.get(ref));
+        M=merge3(R?base:null,L0,R||{},!base);
+        if(!R||!same(M,R))tx.set(ref,{json:JSON.stringify({app:'haengbok',data:M}),updated:Date.now()});
+      });
+      if(g!=gen)return;
+      const now=flatten(S);
+      now[n]=merge3(L0,now[n]||{},M,false);
+      if(!same(now[n],M))again=true;
+      const next=unflatten(now);
+      if(n=='seeds'){const ord=S.seeds.map(x=>x.id),at=x=>{const k=ord.indexOf(x.id);return k<0?1e9:k};next.seeds.sort((a,b)=>at(a)-at(b))}
+      else next.seeds=S.seeds;
+      S=next;
+      if(!persist()){setStatus('이 브라우저에 저장할 수 없어요');return}
+      const sv=readJ(BASE),data=sv&&sv.uid==uid_?sv.data:{};
+      data[n]=M;
+      localStorage.setItem(BASE,JSON.stringify({uid:uid_,data}));
+    }
+    retries=0;render();
+    const t=new Date();setStatus(t.getHours()+':'+String(t.getMinutes()).padStart(2,'0')+'에 맞췄어요');
+  }catch(e){
+    const off=!navigator.onLine||(e&&e.code=='unavailable');
+    setStatus(off?'오프라인이에요. 연결되면 맞춰요':'맞추지 못했어요 ('+((e&&(e.code||e.message))||'오류')+')');
+    if(retries<5)schedule(4000*2**retries++);
+  }finally{
+    syncing=false;
+    if(again&&!dlg.open)schedule();
+  }
+}
+function signIn(){
+  const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  auth.signInWithPopup(p).catch(err=>{const code=(err&&err.code)||'';
+    if(code=='auth/popup-closed-by-user'||code=='auth/cancelled-popup-request')return;
+    toast(code=='auth/popup-blocked'?'팝업이 막혔어요. 브라우저에서 팝업을 허용해 주세요':'로그인하지 못했어요 ('+(code||'오류')+')')});
+}
+function signOutSync(){
+  if(!confirm('동기화를 끌까요? 이 기기의 기록은 그대로 남아요.'))return;
+  stopWatching();dropBase();
+  try{localStorage.removeItem(ON)}catch(e){}
+  auth.signOut();
+}
+function renderSync(){
+  const el=$('#sync');
+  let h='<h3>구글 계정 동기화</h3>';
+  if(user)h+=`<p class="note">${esc(user.email||'Google 계정')}${status_?' · '+esc(status_):''}</p><button class="btn" id="sync-now">지금 맞추기</button><button class="btn" id="sync-off">동기화 끄기</button>`;
+  else h+=`<p class="note">폰과 PC에서 같은 계정으로 켜면 행복과 기록이 자동으로 맞춰져요. 켜면 기록이 구글(Firebase) 서버에 저장되고, 로그인한 본인만 볼 수 있어요.${loadFailed?'<br>로그인 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.':''}</p><button class="btn p" id="sync-on" ${ready||loadFailed?'':'disabled'}>${ready?'Google 계정으로 동기화 켜기':loadFailed?'다시 불러오기':'불러오는 중…'}</button>`;
+  el.innerHTML=h;
+  if(user){$('#sync-now').onclick=()=>{watch();syncNow()};$('#sync-off').onclick=signOutSync}
+  else $('#sync-on').onclick=ready?signIn:loadSdk;
+}
+dlg.addEventListener('close',()=>{if(again)schedule(300)});
+addEventListener('online',()=>{if(syncOn())Promise.resolve(loadSdk()).then(()=>{watch();schedule(0)})});
+document.addEventListener('visibilitychange',()=>{if(!user)return;if(!document.hidden){watch();schedule(0)}else if(timer){clearTimeout(timer);timer=null;syncNow()}});
+renderSync();
+if(syncOn())loadSdk();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 $('#share').onclick=async()=>{const url=location.origin+location.pathname;
   if(navigator.share){navigator.share({title:'행복',text:'일상에 작은 행복을 배치하는 앱',url}).catch(()=>{});return}
