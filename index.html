@@ -66,14 +66,27 @@ dialog input:focus{border-color:var(--accent)}
 #update[hidden]{display:none}
 #update button{background:var(--accent);color:#fff;border-radius:99px;padding:9px 14px}
 .btn[hidden]{display:none}
+.card{background:#fff;border-radius:20px;padding:15px 16px;margin-bottom:18px;display:flex;align-items:flex-start;gap:11px;box-shadow:0 2px 10px #c9a06a14}
+.card[hidden]{display:none}
+.card .e{font-size:23px}.card .n{flex:1;min-width:0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}.card .n small{display:block;color:var(--sub);font-size:12px}
+.card .x{padding:0 2px}
+.moon{width:100%;text-align:left;background:#3d3a5c;color:#fff;align-items:center}.moon .n small{color:#c9c5e6}
+.why{margin:-2px 0 10px}
+.ck{display:flex;align-items:center;gap:9px;font-size:14px;padding:8px 4px}
+dialog .ck input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.three{background:#f4f2fb;border-radius:14px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.three small{display:block;color:var(--sub);font-size:12px}
 </style>
 </head>
 <body>
 <section class="view on" id="v-today">
   <header><small id="date"></small><h1>오늘의 행복</h1></header>
+  <button class="card moon" id="night" hidden><span class="e">🌙</span><span class="n">자기 전, 오늘의 세 가지<small>좋았던 것 세 개만 골라 볼까요?</small></span></button>
   <div class="hero"><b id="today-n">0</b><span id="today-msg"></span></div>
+  <div class="card" id="memory" hidden></div>
   <div id="slots"></div>
   <div class="row"><button class="btn" id="dice">🎲 하나 심어줘</button><button class="btn p" id="now">✨ 방금 행복했어</button></div>
+  <div class="row" style="margin-top:9px"><button class="btn" id="cloudy">☁️ 흐린 날</button><button class="btn" id="three">🌙 오늘의 세 가지</button></div>
 </section>
 <section class="view" id="v-seeds">
   <header><small>내가 좋아하는 작은 것들</small><h1>창고</h1></header>
@@ -108,13 +121,51 @@ function load(){
   try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(valid(o))return o;localStorage.setItem(KEY+'.broken',r)}}catch(e){try{localStorage.setItem(KEY+'.broken',localStorage.getItem(KEY))}catch(_){}}
   return{seeds:SEED0.map((x,i)=>({id:'s'+i,e:x[0],n:x[1]})),items:[]};
 }
-function valid(o){return o&&Array.isArray(o.seeds)&&Array.isArray(o.items)
+function valid(o){return o&&(o.three===undefined||(o.three&&typeof o.three=='object'&&!Array.isArray(o.three)&&Object.values(o.three).every(a=>Array.isArray(a)&&a.every(t=>t&&typeof t.id=='string'&&typeof t.n=='string'&&typeof t.e=='string'&&typeof t.why=='string'))))&&Array.isArray(o.seeds)&&Array.isArray(o.items)
   &&o.seeds.every(s=>s&&typeof s.id=='string'&&typeof s.n=='string'&&typeof s.e=='string')
   &&o.items.every(i=>i&&typeof i.id=='string'&&typeof i.n=='string'&&typeof i.e=='string'&&/^\d{4}-\d{2}-\d{2}$/.test(i.date)&&(i.slot===null||(Number.isInteger(i.slot)&&i.slot>=0&&i.slot<7)))}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('저장하지 못했어요. 브라우저 설정을 확인해 주세요')}render()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 let view='today',cur=new Date(),sel=key(new Date()),today=key(new Date());
+const QUICK0=['s2','s3'];
+const isQuick=s=>s.q===undefined?QUICK0.includes(s.id):!!s.q;
+let memHide='';try{memHide=localStorage.getItem(KEY+'.memhide')||''}catch(e){}
+function renderExtras(){
+  const h=new Date().getHours(),done=S.items.some(i=>i.done&&i.date==today);
+  $('#night').hidden=!(h>=20&&done&&!(S.three&&S.three[today]));
+  const past=S.items.filter(i=>i.done&&i.date<today),m=$('#memory');
+  m.hidden=!past.length||memHide==today;
+  if(m.hidden)return;
+  const t=new Date(today+'T00:00'),ya=key(new Date(t.getFullYear()-1,t.getMonth(),t.getDate()));
+  let pool=past.filter(i=>i.date==ya);if(!pool.length)pool=past;
+  let x=0;for(const c of today)x=(x*31+c.charCodeAt(0))>>>0;
+  const i=pool[x%pool.length],days=Math.round((t-new Date(i.date+'T00:00'))/864e5);
+  m.innerHTML=`<span class="e">${esc(i.e)}</span><span class="n"><small>${i.date==ya?'1년 전 오늘의 나':days+'일 전의 나'}</small>${esc(i.n)}</span><button class="x" id="mem-x" aria-label="오늘은 숨기기">×</button>`;
+  $('#mem-x').onclick=()=>{memHide=today;try{localStorage.setItem(KEY+'.memhide',today)}catch(e){}render()};
+}
+function three(){
+  const D=S.items.filter(i=>i.done&&i.date==today);
+  const old=(S.three&&S.three[today])||[];
+  const all=[...D,...old.filter(o=>!D.some(i=>i.id==o.id))];
+  if(!all.length)return toast('오늘 행복을 하나 수확하면 쓸 수 있어요');
+  const pick=new Map(old.map(o=>[o.id,o.why]));
+  if(!old.length&&all.length<=3)all.forEach(i=>pick.set(i.id,''));
+  (function draw(){
+    open_(`<h2>🌙 오늘의 세 가지 (${pick.size}/3)</h2><div class="cat">${all.map(i=>`<div class="item ${pick.has(i.id)?'done':''}"><button class="m" data-k="${esc(i.id)}"><span class="e">${esc(i.e)}</span><span class="n">${esc(i.n)}</span><span class="c">${pick.has(i.id)?'✓':''}</span></button></div>${pick.has(i.id)?`<input class="why" data-w="${esc(i.id)}" placeholder="왜 좋았어요? (안 써도 돼요)" maxlength="300" value="${esc(pick.get(i.id))}">`:''}`).join('')}</div><div class="row"><button class="btn" data-close>취소</button><button class="btn p" id="ok">담기</button></div>`);
+    dlg.querySelectorAll('[data-w]').forEach(x=>x.oninput=()=>pick.set(x.dataset.w,x.value));
+    dlg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const id=b.dataset.k;if(pick.has(id))pick.delete(id);else if(pick.size>=3)return toast('세 개까지만 골라요');else pick.set(id,'');const y=dlg.scrollTop;draw();dlg.scrollTop=y});
+    $('#ok').onclick=()=>{if(!pick.size)return toast('하나 이상 골라 주세요');(S.three=S.three||{})[today]=all.filter(i=>pick.has(i.id)).map(i=>({id:i.id,e:i.e,n:i.n,why:pick.get(i.id).trim()}));close_();save();toast('오늘도 잘 담았어요 🌙')};
+  })();
+}
+function cloudy(){
+  const q=S.seeds.filter(isQuick);
+  if(!q.length)return toast("창고에서 '10분 안에 할 수 있어요'를 하나 켜 주세요");
+  const n=s=>S.items.filter(i=>i.done&&i.seed==s.id).length,mx=Math.max(...q.map(n)),top=q.filter(s=>n(s)==mx),s=top[Math.random()*top.length|0];
+  open_(`<h2>☁️ 오늘은 이거 하나면 돼요</h2><div class="item"><div class="m"><span class="e">${esc(s.e)}</span><span class="n">${esc(s.n)}</span></div></div><p class="note">안 해도 괜찮아요.</p><div class="row"><button class="btn" data-close>그냥 쉴래요</button><button class="btn p" id="ok">해볼게요</button></div>`);
+  $('#ok').onclick=()=>add(s.e,s.n,slotOf(new Date().getHours()),false,s.id);
+}
 function render(){
+  renderExtras();
   const d=new Date();
   $('#date').textContent=d.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});
   const T=S.items.filter(i=>i.date==today),n=T.filter(i=>i.done).length;
@@ -131,7 +182,8 @@ function render(){
   $('#cal').innerHTML=c;
   const D=S.items.filter(i=>i.done&&i.date==sel);
   $('#day-title').textContent=+sel.slice(5,7)+'월 '+ +sel.slice(8)+'일 · '+D.length+'번';
-  $('#day-logs').innerHTML=D.map(i=>`<div class="log"><span>${esc(i.e)}</span><span class="n">${esc(i.n)}</span><button class="x" data-d="${esc(i.id)}" aria-label="삭제">×</button></div>`).join('')||'<p class="empty">남겨 둔 기록이 없는 날이에요</p>';
+  const R=(S.three&&S.three[sel])||[];
+  $('#day-logs').innerHTML=(R.length?R.map(t=>`<div class="three"><small>🌙 오늘의 세 가지</small>${esc(t.e)} ${esc(t.n)}${t.why?'<br>→ '+esc(t.why):''}</div>`).join(''):'')+(D.map(i=>`<div class="log"><span>${esc(i.e)}</span><span class="n">${esc(i.n)}</span><button class="x" data-d="${esc(i.id)}" aria-label="삭제">×</button></div>`).join('')||(R.length?'':'<p class="empty">남겨 둔 기록이 없는 날이에요</p>'));
   const pre=key(new Date(y,m,1)).slice(0,7),cs=SLOTS.map((_,k)=>S.items.filter(i=>i.done&&i.slot===k&&i.date.startsWith(pre)).length),mx=Math.max(1,...cs);
   $('#bars').innerHTML=SLOTS.map((s,k)=>`<div class="bar"><span>${s}</span><div><b style="width:${cs[k]/mx*100}%"></b></div><span>${cs[k]}</span></div>`).join('');
 }
@@ -169,9 +221,9 @@ function moment(){
 }
 function editSeed(id){
   const s=S.seeds.find(x=>x.id==id);
-  open_(`<h2>${s?'행복 고치기':'새 행복'}</h2><input id="nm" placeholder="예: 따뜻한 물로 오래 샤워하기" maxlength="200" value="${s?esc(s.n):''}"><input id="em" placeholder="이모지" maxlength="12" value="${s?esc(s.e):'🌼'}"><div class="chips">${['🌼','☕','📖','🏃','🎵','🍜','🛁','🌙','☀️','💬'].map(x=>`<button data-em="${x}">${x}</button>`).join('')}</div><div class="row">${s?'<button class="btn" id="del">삭제</button>':'<button class="btn" data-close>취소</button>'}<button class="btn p" id="ok">저장</button></div>`);
+  open_(`<h2>${s?'행복 고치기':'새 행복'}</h2><input id="nm" placeholder="예: 따뜻한 물로 오래 샤워하기" maxlength="200" value="${s?esc(s.n):''}"><input id="em" placeholder="이모지" maxlength="12" value="${s?esc(s.e):'🌼'}"><div class="chips">${['🌼','☕','📖','🏃','🎵','🍜','🛁','🌙','☀️','💬'].map(x=>`<button data-em="${x}">${x}</button>`).join('')}</div><label class="ck"><input type="checkbox" id="qk" ${s&&isQuick(s)?'checked':''}>10분 안에 할 수 있어요 (☁️ 흐린 날에 나와요)</label><div class="row">${s?'<button class="btn" id="del">삭제</button>':'<button class="btn" data-close>취소</button>'}<button class="btn p" id="ok">저장</button></div>`);
   dlg.querySelectorAll('[data-em]').forEach(b=>b.onclick=()=>$('#em').value=b.dataset.em);
-  $('#ok').onclick=()=>{const n=$('#nm').value.trim(),e=$('#em').value.trim()||'🌼';if(!n)return toast('이름을 써 주세요');if(s)Object.assign(s,{n,e});else S.seeds.push({id:uid(),n,e});close_();save()};
+  $('#ok').onclick=()=>{const n=$('#nm').value.trim(),e=$('#em').value.trim()||'🌼';if(!n)return toast('이름을 써 주세요');const q=$('#qk').checked;if(s)Object.assign(s,{n,e,q});else S.seeds.push({id:uid(),n,e,q});close_();save()};
   if(s)$('#del').onclick=()=>{if(confirm('창고에서 지울까요? 지난 기록은 남아요.')){S.seeds=S.seeds.filter(x=>x!==s);close_();save()}};
 }
 document.addEventListener('click',ev=>{
@@ -184,14 +236,14 @@ document.addEventListener('click',ev=>{
   else if(d.day){sel=d.day;render()}
   else if('close' in d)close_();
 });
-$('#dice').onclick=dice;$('#now').onclick=moment;$('#new-seed').onclick=()=>editSeed();
+$('#dice').onclick=dice;$('#cloudy').onclick=cloudy;$('#three').onclick=three;$('#night').onclick=three;$('#now').onclick=moment;$('#new-seed').onclick=()=>editSeed();
 $('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);sel=key(cur);render()};
 $('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);sel=key(cur);render()};
 $('#export').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.href=u;a.download='행복-백업-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $('#import').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!valid(o))throw 0;if(confirm('지금 기록을 백업 파일 내용으로 바꿀까요?')){S=o;save();toast('불러왔어요')}}catch(_){toast('행복 백업 파일이 아니에요')}};
 // 자정이 지나면 오늘 날짜 갱신
-function tick(){const k=key(new Date());if(k!=today){if(sel==today){sel=k;cur=new Date()}today=k;render()}}
+function tick(){const k=key(new Date());if(k!=today){if(sel==today){sel=k;cur=new Date()}today=k;render()}else renderExtras()}
 setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
 history.replaceState(null,'');
 render();
